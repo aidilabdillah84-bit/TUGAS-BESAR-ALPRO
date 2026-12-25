@@ -1,6 +1,7 @@
 """Modul Buku Besar (Anggota 3) - Sistem Akuntansi Laundry Bersih."""
 
-from akun import daftar_akun, cari_nama_akun, saldo_normal, format_rupiah
+from akun import (daftar_akun, is_kode_valid, cari_nama_akun, saldo_normal,
+                  format_rupiah)
 from jurnal import jurnal
 
 
@@ -24,14 +25,14 @@ def total_kredit_akun(kode):
 
 def hitung_saldo(kode):
     """Mengembalikan saldo akhir akun sesuai saldo normalnya."""
-    if saldo_normal(kode).lower().startswith("d"):
+    if saldo_normal(kode) == "Debit":
         return total_debit_akun(kode) - total_kredit_akun(kode)
     return total_kredit_akun(kode) - total_debit_akun(kode)
 
 
 def tampilkan_buku_besar(kode):
     """Menampilkan buku besar satu akun."""
-    if kode not in daftar_akun:
+    if not is_kode_valid(kode):
         print("Kode akun tidak terdaftar.")
     else:
         print("=" * 80)
@@ -39,7 +40,7 @@ def tampilkan_buku_besar(kode):
         print("=" * 80)
         print(f"{'Tanggal':<12}{'Keterangan':<36}{'Debit':>16}{'Kredit':>16}")
         print("-" * 80)
-        for transaksi in jurnal:
+        for transaksi in sorted(jurnal, key=lambda item: item["tanggal"]):
             if kode in (transaksi["debit"], transaksi["kredit"]):
                 debit = "-"
                 kredit = "-"
