@@ -1,118 +1,96 @@
-# ==========================================
-# MODUL 5: LAPORAN KEUANGAN (ANGGOTA 5)
-# ==========================================
+"""Modul Laporan Keuangan (Anggota 5)."""
 
-def rupiah(angka):
-    """Function bantu untuk memformat angka ke format Rupiah."""
-    return "Rp" + f"{angka:,.0f}".replace(",", ".")
+from akun import NAMA_USAHA, daftar_akun, cari_nama_akun, format_rupiah
+from buku_besar import hitung_saldo
 
-# --- KUMPULAN FUNCTION (MENGEMBALIKAN NILAI) ---
 
-def hitung_total_pendapatan(daftar_akun, hitung_saldo):
-    """Menghitung total seluruh akun pendapatan (kode awalan '4')."""
+def total_kelompok(digit):
+    """Mengembalikan total saldo akun yang kodenya berawalan digit tertentu."""
     total = 0
     for kode in daftar_akun:
-        if kode.startswith("4"):
+        if kode.startswith(digit):
             total += hitung_saldo(kode)
     return total
 
-def hitung_total_beban(daftar_akun, hitung_saldo):
-    """Menghitung total seluruh akun beban (kode awalan '5')."""
-    total = 0
-    for kode in daftar_akun:
-        if kode.startswith("5"):
-            total += hitung_saldo(kode)
-    return total
 
-def hitung_laba_bersih(daftar_akun, hitung_saldo):
-    """Menghitung laba bersih (Total Pendapatan - Total Beban)."""
-    pendapatan = hitung_total_pendapatan(daftar_akun, hitung_saldo)
-    beban = hitung_total_beban(daftar_akun, hitung_saldo)
-    return pendapatan - beban
+def total_pendapatan():
+    """Mengembalikan total pendapatan."""
+    return total_kelompok("4")
 
-def hitung_modal_akhir(daftar_akun, hitung_saldo):
-    """Menghitung modal akhir (Modal Awal + Laba Bersih - Prive)."""
-    modal_awal = 0
-    prive = 0
-    for kode, nama in daftar_akun.items():
-        if kode.startswith("3"):
-            if "prive" in nama.lower():
-                prive += hitung_saldo(kode)
-            else:
-                modal_awal += hitung_saldo(kode)
-    laba_bersih = hitung_laba_bersih(daftar_akun, hitung_saldo)
-    return modal_awal + laba_bersih - prive
 
-# --- PROCEDURE UTAMA (MENAMPILKAN LAPORAN) ---
+def total_beban():
+    """Mengembalikan total beban."""
+    return total_kelompok("5")
 
-def tampilkan_laporan_keuangan(daftar_akun, hitung_saldo):
-    """Procedure untuk mencetak Laporan Laba Rugi, Perubahan Modal, dan Neraca."""
-    total_pendapatan = hitung_total_pendapatan(daftar_akun, hitung_saldo)
-    total_beban = hitung_total_beban(daftar_akun, hitung_saldo)
-    laba_bersih = hitung_laba_bersih(daftar_akun, hitung_saldo)
-    modal_akhir = hitung_modal_akhir(daftar_akun, hitung_saldo)
 
+def hitung_laba_bersih():
+    """Mengembalikan pendapatan dikurangi beban (negatif berarti rugi)."""
+    return total_pendapatan() - total_beban()
+
+
+def hitung_modal_akhir():
+    """Mengembalikan modal ditambah laba bersih."""
+    return total_kelompok("3") + hitung_laba_bersih()
+
+
+def tampilkan_judul(judul):
+    """Menampilkan kepala laporan."""
     print("\n" + "=" * 46)
-    print("       LAPORAN KEUANGAN LAUNDRY BERSIH       ")
+    print(NAMA_USAHA.center(46))
+    print(judul.center(46))
     print("=" * 46)
 
-    # 1. LAPORAN LABA RUGI
-    print("\n--- 1. LAPORAN LABA RUGI ---")
+
+def tampilkan_baris(label, nilai):
+    """Menampilkan satu baris berisi label dan nominal rupiah."""
+    print(f"{label:<28}{format_rupiah(nilai):>18}")
+
+
+def tampilkan_rincian(digit):
+    """Menampilkan saldo setiap akun dalam satu kelompok."""
+    for kode in sorted(daftar_akun):
+        if kode.startswith(digit):
+            tampilkan_baris("  " + cari_nama_akun(kode), hitung_saldo(kode))
+
+
+def tampilkan_laba_rugi():
+    """Menampilkan laporan laba rugi."""
+    tampilkan_judul("LAPORAN LABA RUGI")
     print("Pendapatan:")
-    for kode, nama in daftar_akun.items():
-        if kode.startswith("4"):
-            print(f"  {kode} - {nama:<20} : {rupiah(hitung_saldo(kode))}")
-    print(f"Total Pendapatan               : {rupiah(total_pendapatan)}")
-
-    print("\nBeban Operasional:")
-    for kode, nama in daftar_akun.items():
-        if kode.startswith("5"):
-            print(f"  {kode} - {nama:<20} : {rupiah(hitung_saldo(kode))}")
-    print(f"Total Beban                    : {rupiah(total_beban)}")
+    tampilkan_rincian("4")
+    tampilkan_baris("Total Pendapatan", total_pendapatan())
+    print("Beban:")
+    tampilkan_rincian("5")
+    tampilkan_baris("Total Beban", total_beban())
     print("-" * 46)
-    if laba_bersih >= 0:
-        print(f"LABA BERSIH                    : {rupiah(laba_bersih)}")
+    laba = hitung_laba_bersih()
+    if laba >= 0:
+        tampilkan_baris("LABA BERSIH", laba)
     else:
-        print(f"RUGI BERSIH                    : {rupiah(abs(laba_bersih))}")
+        tampilkan_baris("RUGI BERSIH", -laba)
 
-    # 2. LAPORAN PERUBAHAN MODAL
-    print("\n--- 2. LAPORAN PERUBAHAN MODAL ---")
-    modal_awal = 0
-    prive = 0
-    for kode, nama in daftar_akun.items():
-        if kode.startswith("3"):
-            if "prive" in nama.lower():
-                prive += hitung_saldo(kode)
-            else:
-                modal_awal += hitung_saldo(kode)
 
-    print(f"Modal Awal                     : {rupiah(modal_awal)}")
-    print(f"Laba Bersih                    : {rupiah(laba_bersih)}")
-    if prive > 0:
-        print(f"Prive                          : ({rupiah(prive)})")
+def tampilkan_perubahan_modal():
+    """Menampilkan laporan perubahan modal."""
+    tampilkan_judul("LAPORAN PERUBAHAN MODAL")
+    tampilkan_baris("Modal Awal", total_kelompok("3"))
+    laba = hitung_laba_bersih()
+    if laba >= 0:
+        tampilkan_baris("Laba Bersih", laba)
+    else:
+        tampilkan_baris("Rugi Bersih", -laba)
     print("-" * 46)
-    print(f"MODAL AKHIR                    : {rupiah(modal_akhir)}")
+    tampilkan_baris("MODAL AKHIR", hitung_modal_akhir())
 
-    # 3. NERACA (LAPORAN POSISI KEUANGAN)
-    print("\n--- 3. NERACA (POSISI KEUANGAN) ---")
-    print("AKTIVA (Harta):")
-    total_aktiva = 0
-    for kode, nama in daftar_akun.items():
-        if kode.startswith("1"):
-            saldo = hitung_saldo(kode)
-            total_aktiva += saldo
-            print(f"  {kode} - {nama:<20} : {rupiah(saldo)}")
-    print(f"TOTAL AKTIVA                   : {rupiah(total_aktiva)}")
 
-    print("\nPASIVA (Utang & Modal):")
-    total_utang = 0
-    for kode, nama in daftar_akun.items():
-        if kode.startswith("2"):
-            saldo = hitung_saldo(kode)
-            total_utang += saldo
-            print(f"  {kode} - {nama:<20} : {rupiah(saldo)}")
-    print(f"  Modal Akhir                  : {rupiah(modal_akhir)}")
-    total_pasiva = total_utang + modal_akhir
-    print("-" * 46)
-    print(f"TOTAL PASIVA                   : {rupiah(total_pasiva)}")
-    print("=" * 46)
+def tampilkan_posisi_keuangan():
+    """Menampilkan laporan posisi keuangan (fitur bonus)."""
+    tampilkan_judul("LAPORAN POSISI KEUANGAN")
+    print("Aset:")
+    tampilkan_rincian("1")
+    tampilkan_baris("TOTAL ASET", total_kelompok("1"))
+    print("Utang dan Modal:")
+    tampilkan_rincian("2")
+    tampilkan_baris("  Modal Akhir", hitung_modal_akhir())
+    tampilkan_baris("TOTAL UTANG DAN MODAL",
+                    total_kelompok("2") + hitung_modal_akhir())
