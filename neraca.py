@@ -1,13 +1,14 @@
-"""Modul Neraca Saldo."""
+"""Modul Neraca Saldo (Anggota 4)."""
 
-from akun import daftar_akun, cari_nama_akun, saldo_normal, format_rupiah
+from akun import (NAMA_USAHA, daftar_akun, cari_nama_akun, saldo_normal,
+                  format_rupiah)
 from buku_besar import hitung_saldo
 
 
 def posisi_saldo(kode):
     """Mengembalikan (debit, kredit) untuk saldo satu akun di neraca saldo."""
     saldo = hitung_saldo(kode)
-    di_debit = saldo_normal(kode) == "D"
+    di_debit = saldo_normal(kode) == "Debit"
     if saldo < 0:
         di_debit = not di_debit
         saldo = -saldo
@@ -40,7 +41,7 @@ def is_seimbang():
 def tampilkan_neraca_saldo():
     """Menampilkan neraca saldo semua akun yang memiliki saldo."""
     garis = "-" * 68
-    print("LAUNDRY BERSIH".center(68))
+    print(NAMA_USAHA.center(68))
     print("NERACA SALDO".center(68))
     print(garis)
     print(f"{'Kode':<6}{'Nama Akun':<26}{'Debit':>18}{'Kredit':>18}")
