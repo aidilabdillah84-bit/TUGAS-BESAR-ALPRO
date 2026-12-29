@@ -1,42 +1,20 @@
-"""Modul Jurnal Umum (Anggota 2)."""
+"""Modul Jurnal Umum (Anggota 2): input dan tampil transaksi."""
+
+import csv
+import os
 from datetime import datetime
 
+from akun import (cari_nama_akun, daftar_akun, format_rupiah, is_kode_valid,
+                  tambah_akun)
 
-# ==================================================
-#                  DATA JURNAL
-# ==================================================
-
-# Bagan akun sesuai deskripsi tugas besar
-daftar_akun = {
-    "101": "Kas",
-    "102": "Piutang Usaha",
-    "103": "Perlengkapan",
-    "201": "Utang Usaha",
-    "301": "Modal Ibu Rina",
-    "401": "Pendapatan Jasa",
-    "501": "Beban Gaji",
-    "502": "Beban Sewa",
-    "503": "Beban Listrik"
-}
-
-NAMA_USAHA = "LAUNDRY BERSIH"
-
-# Menyimpan seluruh transaksi jurnal
+# jurnal umum: satu dictionary per transaksi, tanggal disimpan YYYY-MM-DD
 jurnal = []
 
-
-# ==================================================
-#                    FUNCTION
-# ==================================================
-
-def cari_nama_akun(kode):
-    """Mengembalikan nama akun berdasarkan kode."""
-    return daftar_akun.get(kode)
-
-
-def format_rupiah(angka):
-    """Mengubah angka menjadi format rupiah."""
-    return "Rp" + format(angka, ",").replace(",", ".")
+# lokasi file penyimpanan data (fitur bonus)
+FOLDER = os.path.dirname(os.path.abspath(__file__))
+FILE_AKUN = os.path.join(FOLDER, "akun.csv")
+FILE_JURNAL = os.path.join(FOLDER, "jurnal.csv")
+KOLOM = ["tanggal", "keterangan", "debit", "kredit", "nominal"]
 
 
 def is_nominal_valid(nominal):
@@ -44,201 +22,134 @@ def is_nominal_valid(nominal):
     return nominal > 0
 
 
-def is_tanggal_valid(tanggal):
-    """Memeriksa format tanggal YYYY-MM-DD dan kebenarannya."""
+def baca_nominal(teks):
+    """Mengubah teks (20000000 atau 20.000.000) menjadi angka, 0 bila salah."""
+    bagian = teks.strip().split(".")
+    if not all(b.isdecimal() for b in bagian):
+        return 0
+    if len(bagian) > 1:
+        if len(bagian[0]) > 3 or any(len(b) != 3 for b in bagian[1:]):
+            return 0
+    return int("".join(bagian))
+
+
+def ubah_ke_iso(teks):
+    """Mengubah tanggal DD-MM-YYYY menjadi YYYY-MM-DD, teks kosong bila salah."""
     try:
-        datetime.strptime(tanggal, "%Y-%m-%d")
-        return True
+        return datetime.strptime(teks.strip(), "%d-%m-%Y").strftime("%Y-%m-%d")
     except ValueError:
-        return False
+        return ""
 
 
-def validasi_transaksi(akun_d, akun_k, nominal):
-    """Mengembalikan pesan kesalahan bila transaksi tidak valid."""
-
-    if cari_nama_akun(akun_d) is None:
-        return f"Akun debit {akun_d} tidak terdaftar."
-
-    if cari_nama_akun(akun_k) is None:
-        return f"Akun kredit {akun_k} tidak terdaftar."
-
-    if akun_d == akun_k:
-        return "Akun debit dan kredit tidak boleh sama."
-
-    if not is_nominal_valid(nominal):
-        return "Nominal harus lebih besar dari 0."
-
-    return ""
+def format_tanggal(iso):
+    """Mengubah tanggal YYYY-MM-DD menjadi DD-MM-YYYY."""
+    return datetime.strptime(iso, "%Y-%m-%d").strftime("%d-%m-%Y")
 
 
 def total_jurnal():
-    """Mengembalikan jumlah nominal seluruh transaksi."""
-    total = 0
+    """Mengembalikan jumlah seluruh nominal di jurnal."""
+    return sum(t["nominal"] for t in jurnal)
 
-    for t in jurnal:
-        total += t["nominal"]
-
-    return total
-
-
-# ==================================================
-#                   PROCEDURE
-# ==================================================
 
 def catat_jurnal(tanggal, ket, akun_d, akun_k, nominal):
     """Menambahkan satu transaksi ke jurnal umum."""
-
-    jurnal.append({
-        "tanggal": tanggal,
-        "keterangan": ket,
-        "debit": akun_d,
-        "kredit": akun_k,
-        "nominal": nominal
-    })
-
+    jurnal.append({"tanggal": tanggal, "keterangan": ket,
+                   "debit": akun_d, "kredit": akun_k, "nominal": nominal})
     print("Transaksi berhasil dicatat.")
 
 
+def isi_transaksi(data):
+    """Meminta data transaksi dan mengisinya ke dictionary data."""
+    tanggal = ubah_ke_iso(input("Tanggal (DD-MM-YYYY): "))
+    while tanggal == "":
+        print("Tanggal tidak valid. Contoh: 01-01-2026")
+        tanggal = ubah_ke_iso(input("Tanggal (DD-MM-YYYY): "))
+
+    keterangan = input("Keterangan: ").strip()
+    while keterangan == "":
+        print("Keterangan tidak boleh kosong.")
+        keterangan = input("Keterangan: ").strip()
+
+    debit = input("Kode akun debit: ").strip()
+    while not is_kode_valid(debit):
+        print("Kode akun tidak terdaftar.")
+        debit = input("Kode akun debit: ").strip()
+
+    kredit = input("Kode akun kredit: ").strip()
+    while not is_kode_valid(kredit) or kredit == debit:
+        print("Kode harus terdaftar dan tidak boleh sama dengan akun debit.")
+        kredit = input("Kode akun kredit: ").strip()
+
+    nominal = baca_nominal(input("Nominal (Rp): "))
+    while not is_nominal_valid(nominal):
+        print("Nominal harus angka bulat lebih besar dari 0.")
+        nominal = baca_nominal(input("Nominal (Rp): "))
+
+    data.update({"tanggal": tanggal, "keterangan": keterangan,
+                 "debit": debit, "kredit": kredit, "nominal": nominal})
+
+
 def input_transaksi():
-    """Meminta data transaksi, memvalidasi, lalu mencatatnya."""
-
-    print("\n========== INPUT TRANSAKSI ==========")
-
-    tanggal = input("Tanggal (YYYY-MM-DD): ").strip()
-
-    if not is_tanggal_valid(tanggal):
-        print("Format tanggal salah.")
-        return
-
-    ket = input("Keterangan       : ").strip()
-    akun_d = input("Kode akun debit  : ").strip()
-    akun_k = input("Kode akun kredit : ").strip()
-
-    try:
-        nominal = int(input("Nominal          : ").strip())
-    except ValueError:
-        print("Nominal harus berupa angka.")
-        return
-
-    pesan = validasi_transaksi(akun_d, akun_k, nominal)
-
-    if pesan != "":
-        print("Transaksi gagal:", pesan)
-    else:
-        catat_jurnal(tanggal, ket, akun_d, akun_k, nominal)
+    """Menerima satu transaksi dari pengguna lalu mencatatnya."""
+    data = {}
+    isi_transaksi(data)
+    catat_jurnal(data["tanggal"], data["keterangan"], data["debit"],
+                 data["kredit"], data["nominal"])
 
 
 def tampilkan_jurnal():
-    """Menampilkan seluruh transaksi jurnal umum."""
-
-    if len(jurnal) == 0:
-        print("Jurnal masih kosong.")
-        return
-
-    print("\n" + "=" * 100)
-    print(f"{NAMA_USAHA:^100}")
-    print(f"{'JURNAL UMUM':^100}")
-    print(f"{'Periode Januari 2026':^100}")
-    print("=" * 100)
-
-    print(
-        f"{'Tanggal':<13}"
-        f"{'Keterangan / Akun':<40}"
-        f"{'Debit':>23}"
-        f"{'Kredit':>24}"
-    )
-
-    print("-" * 100)
-
-    total_debit = 0
-    total_kredit = 0
-
-    for t in jurnal:
-
-        nominal = format_rupiah(t["nominal"])
-
-        # Menampilkan tanggal dan keterangan
-        tanggal = datetime.strptime(
-            t["tanggal"], "%Y-%m-%d"
-        ).strftime("%d-%m-%Y")
-
-        print(f"{tanggal:<13}{t['keterangan']:<40}")
-
-        # Menampilkan akun debit
-        print(
-            f"{'':<13}"
-            f"{t['debit']} - {cari_nama_akun(t['debit']):<32}"
-            f"{nominal:>23}"
-        )
-
-        # Menampilkan akun kredit
-        print(
-            f"{'':<13}"
-            f"{t['kredit']} - {cari_nama_akun(t['kredit']):<32}"
-            f"{'':>23}"
-            f"{nominal:>24}"
-        )
-
-        total_debit += t["nominal"]
-        total_kredit += t["nominal"]
-
-    print("-" * 100)
-
-    # Menampilkan jumlah debit dan kredit
-    print(
-        f"{'TOTAL':<53}"
-        f"{format_rupiah(total_debit):>23}"
-        f"{format_rupiah(total_kredit):>24}"
-    )
-
-    print("=" * 100)
+    """Menampilkan jurnal umum."""
+    print(f"\n{'No':<4}{'Tanggal':<12}{'Keterangan / Akun':<40}"
+          f"{'Debit':>15}{'Kredit':>15}")
+    print("-" * 86)
+    for nomor, t in enumerate(jurnal, start=1):
+        nilai = format_rupiah(t["nominal"])
+        print(f"{nomor:<4}{format_tanggal(t['tanggal']):<12}"
+              f"{t['keterangan']}")
+        print(f"{'':<16}{cari_nama_akun(t['debit']):<36}{nilai:>15}")
+        print(f"{'':<20}{cari_nama_akun(t['kredit']):<32}{'':>15}{nilai:>15}")
+    print("-" * 86)
+    print(f"{'TOTAL':<56}{format_rupiah(total_jurnal()):>15}"
+          f"{format_rupiah(total_jurnal()):>15}")
 
 
-# ==================================================
-#              CONTOH DATA PENGUJIAN
-# ==================================================
+def simpan_data():
+    """Menyimpan bagan akun dan jurnal ke file CSV."""
+    with open(FILE_AKUN, "w", newline="", encoding="utf-8") as berkas:
+        csv.writer(berkas).writerows(daftar_akun.items())
+    with open(FILE_JURNAL, "w", newline="", encoding="utf-8") as berkas:
+        penulis = csv.DictWriter(berkas, fieldnames=KOLOM)
+        penulis.writeheader()
+        for t in jurnal:
+            penulis.writerow({**t, "tanggal": format_tanggal(t["tanggal"])})
 
-# Memasukkan 10 transaksi sesuai Tabel 3
-data_uji = [
-    ("2026-01-01", "Setoran modal awal Ibu Rina",
-     "101", "301", 20000000),
 
-    ("2026-01-03", "Beli perlengkapan secara tunai",
-     "103", "101", 3000000),
+def is_baris_valid(baris):
+    """Mengembalikan True bila satu baris jurnal dari file memenuhi aturan."""
+    return (ubah_ke_iso(baris.get("tanggal") or "") != ""
+            and is_kode_valid(baris.get("debit"))
+            and is_kode_valid(baris.get("kredit"))
+            and baris["debit"] != baris["kredit"]
+            and is_nominal_valid(baca_nominal(baris.get("nominal") or "")))
 
-    ("2026-01-05", "Beli perlengkapan secara kredit",
-     "103", "201", 2000000),
 
-    ("2026-01-10", "Pendapatan jasa diterima tunai",
-     "101", "401", 5000000),
-
-    ("2026-01-15", "Pendapatan jasa secara kredit",
-     "102", "401", 2500000),
-
-    ("2026-01-20", "Bayar sewa tempat",
-     "502", "101", 1500000),
-
-    ("2026-01-25", "Bayar gaji karyawan",
-     "501", "101", 2000000),
-
-    ("2026-01-28", "Bayar tagihan listrik",
-     "503", "101", 500000),
-
-    ("2026-01-30", "Terima pelunasan sebagian piutang",
-     "101", "102", 1000000),
-
-    ("2026-01-31", "Bayar sebagian utang usaha",
-     "201", "101", 1000000)
-]
-
-# Memasukkan data pengujian ke jurnal
-for data in data_uji:
-    pesan = validasi_transaksi(data[2], data[3], data[4])
-
-    if pesan == "":
-        catat_jurnal(*data)
-    else:
-        print("Transaksi gagal:", pesan)
-
-# Menampilkan hasil jurnal umum
-tampilkan_jurnal()
+def muat_data():
+    """Memuat bagan akun dan jurnal dari file CSV bila ada."""
+    if os.path.exists(FILE_AKUN):
+        with open(FILE_AKUN, newline="", encoding="utf-8") as berkas:
+            for baris in csv.reader(berkas):
+                if len(baris) == 2 and not is_kode_valid(baris[0]):
+                    tambah_akun(baris[0], baris[1])
+    if os.path.exists(FILE_JURNAL):
+        with open(FILE_JURNAL, newline="", encoding="utf-8") as berkas:
+            for baris in csv.DictReader(berkas):
+                if is_baris_valid(baris):
+                    jurnal.append({
+                        "tanggal": ubah_ke_iso(baris["tanggal"]),
+                        "keterangan": baris.get("keterangan") or "",
+                        "debit": baris["debit"],
+                        "kredit": baris["kredit"],
+                        "nominal": baca_nominal(baris["nominal"]),
+                    })
+                else:
+                    print("Baris tidak valid dilewati:", baris)
