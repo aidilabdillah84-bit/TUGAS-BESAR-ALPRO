@@ -1,65 +1,61 @@
-"""Modul Buku Besar (Anggota 3) - Sistem Akuntansi Laundry Bersih."""
+"""Modul Buku Besar (Anggota 3): mutasi dan saldo per akun."""
 
-from akun import (daftar_akun, is_kode_valid, cari_nama_akun, saldo_normal,
-                  format_rupiah)
-from jurnal import jurnal
+from akun import (cari_nama_akun, daftar_kode, format_rupiah, is_kode_valid,
+                  saldo_normal)
+from jurnal import format_tanggal, jurnal
 
 
 def total_debit_akun(kode):
-    """Mengembalikan total nominal akun pada sisi debit."""
-    total = 0
-    for transaksi in jurnal:
-        if transaksi["debit"] == kode:
-            total += transaksi["nominal"]
-    return total
+    """Mengembalikan total nominal pada sisi debit sebuah akun."""
+    return sum(t["nominal"] for t in jurnal if t["debit"] == kode)
 
 
 def total_kredit_akun(kode):
-    """Mengembalikan total nominal akun pada sisi kredit."""
-    total = 0
-    for transaksi in jurnal:
-        if transaksi["kredit"] == kode:
-            total += transaksi["nominal"]
-    return total
+    """Mengembalikan total nominal pada sisi kredit sebuah akun."""
+    return sum(t["nominal"] for t in jurnal if t["kredit"] == kode)
 
 
 def hitung_saldo(kode):
     """Mengembalikan saldo akhir akun sesuai saldo normalnya."""
+    selisih = total_debit_akun(kode) - total_kredit_akun(kode)
     if saldo_normal(kode) == "Debit":
-        return total_debit_akun(kode) - total_kredit_akun(kode)
-    return total_kredit_akun(kode) - total_debit_akun(kode)
+        return selisih
+    return -selisih
 
 
 def tampilkan_buku_besar(kode):
     """Menampilkan buku besar satu akun."""
     if not is_kode_valid(kode):
         print("Kode akun tidak terdaftar.")
-    else:
-        print("=" * 80)
-        print(f"BUKU BESAR: {kode} - {cari_nama_akun(kode)}")
-        print("=" * 80)
-        print(f"{'Tanggal':<12}{'Keterangan':<36}{'Debit':>16}{'Kredit':>16}")
-        print("-" * 80)
-        for transaksi in sorted(jurnal, key=lambda item: item["tanggal"]):
-            if kode in (transaksi["debit"], transaksi["kredit"]):
-                debit = "-"
-                kredit = "-"
-                if transaksi["debit"] == kode:
-                    debit = format_rupiah(transaksi["nominal"])
-                else:
-                    kredit = format_rupiah(transaksi["nominal"])
-                print(f"{transaksi['tanggal']:<12}"
-                      f"{transaksi['keterangan'][:35]:<36}"
-                      f"{debit:>16}{kredit:>16}")
-        print("-" * 80)
-        print(f"{'TOTAL':<48}"
-              f"{format_rupiah(total_debit_akun(kode)):>16}"
-              f"{format_rupiah(total_kredit_akun(kode)):>16}")
-        print(f"Saldo akhir: {format_rupiah(hitung_saldo(kode))}")
-        print()
+        return
+
+    print(f"\nBUKU BESAR {kode} - {cari_nama_akun(kode)}"
+          f" (saldo normal {saldo_normal(kode)})")
+    print(f"{'Tanggal':<12}{'Keterangan':<36}{'Debit':>15}{'Kredit':>15}")
+    print("-" * 78)
+    for t in sorted(jurnal, key=lambda x: x["tanggal"]):
+        if kode in (t["debit"], t["kredit"]):
+            nilai = format_rupiah(t["nominal"])
+            debit = nilai if t["debit"] == kode else ""
+            kredit = nilai if t["kredit"] == kode else ""
+            print(f"{format_tanggal(t['tanggal']):<12}"
+                  f"{t['keterangan'][:34]:<36}{debit:>15}{kredit:>15}")
+    print("-" * 78)
+    print(f"{'Total':<48}{format_rupiah(total_debit_akun(kode)):>15}"
+          f"{format_rupiah(total_kredit_akun(kode)):>15}")
+    print(f"Saldo akhir: {format_rupiah(hitung_saldo(kode))}")
 
 
 def tampilkan_semua_buku_besar():
-    """Menampilkan buku besar semua akun, urut kode."""
-    for kode in sorted(daftar_akun):
+    """Menampilkan buku besar seluruh akun."""
+    for kode in daftar_kode():
+        tampilkan_buku_besar(kode)
+
+
+def menu_buku_besar():
+    """Menanyakan akun yang buku besarnya ingin dilihat."""
+    kode = input("Kode akun (kosongkan untuk semua akun): ").strip()
+    if kode == "":
+        tampilkan_semua_buku_besar()
+    else:
         tampilkan_buku_besar(kode)
