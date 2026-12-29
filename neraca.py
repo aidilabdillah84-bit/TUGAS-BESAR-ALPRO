@@ -1,36 +1,33 @@
 """Modul Neraca Saldo (Anggota 4)."""
 
-from akun import (NAMA_USAHA, daftar_akun, cari_nama_akun, saldo_normal,
-                  format_rupiah)
+from akun import cari_nama_akun, daftar_kode, format_rupiah, saldo_normal
 from buku_besar import hitung_saldo
 
 
-def posisi_saldo(kode):
-    """Mengembalikan (debit, kredit) untuk saldo satu akun di neraca saldo."""
+def nilai_debit(kode):
+    """Mengembalikan saldo akun yang masuk kolom debit neraca saldo."""
     saldo = hitung_saldo(kode)
-    di_debit = saldo_normal(kode) == "Debit"
-    if saldo < 0:
-        di_debit = not di_debit
+    if saldo_normal(kode) == "Kredit":
         saldo = -saldo
-    if di_debit:
-        return saldo, 0
-    return 0, saldo
+    return max(saldo, 0)
+
+
+def nilai_kredit(kode):
+    """Mengembalikan saldo akun yang masuk kolom kredit neraca saldo."""
+    saldo = hitung_saldo(kode)
+    if saldo_normal(kode) == "Debit":
+        saldo = -saldo
+    return max(saldo, 0)
 
 
 def total_debit_neraca():
     """Mengembalikan total kolom debit neraca saldo."""
-    total = 0
-    for kode in daftar_akun:
-        total += posisi_saldo(kode)[0]
-    return total
+    return sum(nilai_debit(kode) for kode in daftar_kode())
 
 
 def total_kredit_neraca():
     """Mengembalikan total kolom kredit neraca saldo."""
-    total = 0
-    for kode in daftar_akun:
-        total += posisi_saldo(kode)[1]
-    return total
+    return sum(nilai_kredit(kode) for kode in daftar_kode())
 
 
 def is_seimbang():
@@ -39,21 +36,15 @@ def is_seimbang():
 
 
 def tampilkan_neraca_saldo():
-    """Menampilkan neraca saldo semua akun yang memiliki saldo."""
-    garis = "-" * 68
-    print(NAMA_USAHA.center(68))
-    print("NERACA SALDO".center(68))
-    print(garis)
-    print(f"{'Kode':<6}{'Nama Akun':<26}{'Debit':>18}{'Kredit':>18}")
-    print(garis)
-    for kode in sorted(daftar_akun):
-        debit, kredit = posisi_saldo(kode)
-        if debit == 0 and kredit == 0:
-            continue
-        teks_debit = format_rupiah(debit) if debit else ""
-        teks_kredit = format_rupiah(kredit) if kredit else ""
-        print(f"{kode:<6}{cari_nama_akun(kode):<26}{teks_debit:>18}{teks_kredit:>18}")
-    print(garis)
-    print(f"{'TOTAL':<32}{format_rupiah(total_debit_neraca()):>18}"
-          f"{format_rupiah(total_kredit_neraca()):>18}")
+    """Menampilkan neraca saldo beserta status keseimbangannya."""
+    print("\nNERACA SALDO")
+    print(f"{'Kode':<6}{'Nama Akun':<28}{'Debit':>16}{'Kredit':>16}")
+    print("-" * 66)
+    for kode in daftar_kode():
+        debit = format_rupiah(nilai_debit(kode)) if nilai_debit(kode) else ""
+        kredit = format_rupiah(nilai_kredit(kode)) if nilai_kredit(kode) else ""
+        print(f"{kode:<6}{cari_nama_akun(kode):<28}{debit:>16}{kredit:>16}")
+    print("-" * 66)
+    print(f"{'':<6}{'TOTAL':<28}{format_rupiah(total_debit_neraca()):>16}"
+          f"{format_rupiah(total_kredit_neraca()):>16}")
     print("Status:", "SEIMBANG" if is_seimbang() else "TIDAK SEIMBANG")
